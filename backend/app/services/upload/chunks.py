@@ -10,6 +10,108 @@ from ...qa_service import QUESTION_TYPES
 from ...schemas import UploadItemIn
 
 MAX_TEXT = 12000
+_TRUE_MARKS = {"√", "✓", "对", "正确", "t", "true", "yes", "是"}
+_FALSE_MARKS = {"×", "✗", "✕", "错", "错误", "f", "false", "no", "否"}
+_CHOICE_LABEL_RE = re.compile(
+    r"(?:参考答案|标准答案|正确答案|答案|answer|ans)\s*[:：】\]\s]*([A-Ha-h](?:[\s、,，/]*[A-Ha-h])*)(?![A-Za-z])",
+    re.I,
+)
+_CHOICE_INLINE_RE = re.compile(
+    r"(?<=[^\s\n(（])[（(]\s*([A-Ha-h](?:[\s、,，/]*[A-Ha-h])*)\s*[）)]"
+)
+_CHOICE_NUM_RE = re.compile(
+    r"(?:^|[\s，,；;])(\d{1,3})\s*[.、)）:：-]\s*([A-Ha-h]+)(?=\s*(?:$|\n|\d{1,3}\s*[.、)）:：-]|[，,；;]))"
+)
+_JUDGE_INSTR_RE = re.compile(
+    r"[（(][^）)\n]*(?:(?:√|✓|对|正确)[^）)\n]*(?:×|✗|✕|错|错误)|(?:×|✗|✕|错|错误)[^）)\n]*(?:√|✓|对|正确))[^）)\n]*[）)]"
+)
+_JUDGE_TOK = r"(√|✓|×|✗|✕|正确|错误|对|错|true|false|t|f)"
+_JUDGE_LABEL_RE = re.compile(
+    rf"(?:参考答案|标准答案|正确答案|答案|answer|ans)\s*[:：】\]\s]*{_JUDGE_TOK}(?![A-Za-z])",
+    re.I,
+)
+_JUDGE_INLINE_RE = re.compile(
+    rf"(?<=[^\s\n(（])[（(]\s*{_JUDGE_TOK}\s*[）)]",
+    re.I,
+)
+_JUDGE_NUM_RE = re.compile(
+    rf"(?:^|[\s，,；;])(\d{{1,3}})\s*[.、)）:：-]\s*{_JUDGE_TOK}(?=\s*(?:$|\n|\d{{1,3}}\s*[.、)）:：-]|[，,；;]))",
+    re.I,
+)
+_QNUM_RE = re.compile(r"^\s*(?:第\s*)?(\d{1,3})\s*(?:题|[.、)）])")
+_ANSWER_SECTION_RE = re.compile(r"(?:参考答案|标准答案|答案|answer\s*key)", re.I)
+
+
+def _norm_choice(value):
+    return "".join(sorted(set(re.findall(r"[A-H]", value.upper()))))
+
+
+def _norm_judge(value):
+    key = re.sub(r"\s+", "", value).lower()
+    if key in _TRUE_MARKS:
+        return True
+    if key in _FALSE_MARKS:
+        return False
+    return None
+
+
+def has_original_answer(item, source_text):
+    """Verify that an extracted answer is explicitly printed in the source text."""
+    kind = item["type"]
+    raw_ans = str(item["answer"] or "").strip()
+    if not raw_ans:
+        return False
+    qnum_m = _QNUM_RE.match(item["question"] or "")
+    qnum = qnum_m.group(1) if qnum_m else None
+
+    if kind == "choice":
+        target = _norm_choice(raw_ans)
+        if not target:
+            return False
+        if any(_norm_choice(m.group(1)) == target for m in _CHOICE_LABEL_RE.finditer(source_text)):
+            return True
+        if any(_norm_choice(m.group(1)) == target for m in _CHOICE_INLINE_RE.finditer(source_text)):
+            return True
+        numbered = list(_CHOICE_NUM_RE.finditer(source_text))
+        if qnum is not None:
+            return any(m.group(1) == qnum and _norm_choice(m.group(2)) == target for m in numbered)
+        if len(numbered) >= 2 or _ANSWER_SECTION_RE.search(source_text):
+            return any(_norm_choice(m.group(2)) == target for m in numbered)
+        return False
+
+    if kind == "judge":
+        target = _norm_judge(raw_ans)
+        if target is None:
+            return False
+        cleaned = _JUDGE_INSTR_RE.sub("", source_text)
+        if any(_norm_judge(m.group(1)) is target for m in _JUDGE_LABEL_RE.finditer(cleaned)):
+            return True
+        if any(_norm_judge(m.group(1)) is target for m in _JUDGE_INLINE_RE.finditer(cleaned)):
+            return True
+        numbered = list(_JUDGE_NUM_RE.finditer(cleaned))
+        if qnum is not None:
+            return any(m.group(1) == qnum and _norm_judge(m.group(2)) is target for m in numbered)
+        if len(numbered) >= 2 or _ANSWER_SECTION_RE.search(cleaned):
+            return any(_norm_judge(m.group(2)) is target for m in numbered)
+        return False
+
+    evidence = re.sub(r"\s+", "", source_text)
+    stem = re.sub(r"\s+", "", item["question"] or "")
+    parts = [re.sub(r"\s+", "", p) for p in re.split(r"[；;]", raw_ans) if p.strip()] if kind == "blank" else [re.sub(r"\s+", "", raw_ans)]
+    if not parts:
+        return False
+    has_label = bool(_ANSWER_SECTION_RE.search(source_text))
+    for part in parts:
+        if len(part) <= 2:
+            pat = re.compile(
+                rf"(?:(?:参考答案|标准答案|正确答案|答案|answer|ans)\s*[:：】\]\s]*|[（(]\s*){re.escape(part)}(?:\s*[）)]|(?![\w\u4e00-\u9fff]))",
+                re.I,
+            )
+            if not pat.search(source_text):
+                return False
+        elif part not in evidence or (part in stem and not has_label):
+            return False
+    return True
 
 
 def windows(pages, size=None, overlap=None):
@@ -110,9 +212,8 @@ def normalize(raw, source, task):
         raise ValueError()
     if task.task_mode == "extract" and item["answer"]:
         # Do not label an unsupported model answer as the printed answer.
-        evidence = re.sub(r"\s+", "", "\n".join(source.values()))
-        answer = re.sub(r"\s+", "", item["answer"])
-        if answer in evidence:
+        raw_source = "\n".join(source.values())
+        if has_original_answer(item, raw_source):
             item["answer_origin"] = "original"
         else:
             item["answer"] = ""

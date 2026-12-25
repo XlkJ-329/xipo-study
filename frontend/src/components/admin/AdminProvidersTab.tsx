@@ -867,6 +867,9 @@ export function AdminProvidersTab({
                   暂未添加模型，可上方选预设、手动输入或点击「拉取可用模型」
                 </p>
               )}
+              <p className="mt-2 text-[10.5px] leading-relaxed text-white/45">
+                提示：独立复核模型留空时将复用文本默认模型；建议指定异构模型做交叉复核，降低同源误判。
+              </p>
             </div>
 
             <div className="flex justify-end gap-2 pt-1">

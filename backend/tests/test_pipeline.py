@@ -11,7 +11,7 @@ from app import llm
 from app.db import SessionLocal
 from app.models import Question
 from app.qa_service import check_items
-from app.services.upload.chunks import chunks, merge, windows
+from app.services.upload.chunks import chunks, has_original_answer, merge, windows
 from app.services.upload.files import select_pages, task_temp_dir
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -461,3 +461,44 @@ def test_extract_without_answer_and_custom_rules(client, auth, monkeypatch):
         assert "custom explanation" in calls[1][1]
     finally:
         client.put(url, json={}, headers=auth)
+
+
+def test_original_answer_context_guards():
+    blank_choice = (
+        "1. 细胞膜流动镶嵌模型由谁提出？\n"
+        "A. Singer 和 Nicolson\n"
+        "B. Watson 和 Crick\n"
+        "C. Darwin\n"
+        "D. Mendel\n"
+    )
+    q_choice = dict(type="choice", question="1. 细胞膜流动镶嵌模型由谁提出？", answer="A")
+    assert not has_original_answer(q_choice, blank_choice)
+    assert has_original_answer(q_choice, blank_choice + "\n【答案】A")
+    assert has_original_answer(
+        q_choice, "1. 细胞膜流动镶嵌模型由谁提出？（ A ）\nA. Singer\nB. Watson"
+    )
+    assert has_original_answer(q_choice, blank_choice + "\n参考答案\n1. A  2. B")
+    assert not has_original_answer(
+        dict(q_choice, answer="B"), blank_choice + "\n参考答案\n1. A  2. B"
+    )
+
+    blank_judge = "二、判断题（对的打√，错的打×）\n1. 线粒体具有双层膜结构。（ ）"
+    q_judge = dict(type="judge", question="1. 线粒体具有双层膜结构。", answer="√")
+    assert not has_original_answer(q_judge, blank_judge)
+    assert has_original_answer(q_judge, blank_judge + "\n答案：正确")
+    assert has_original_answer(
+        q_judge, "二、判断题（对的打√，错的打×）\n1. 线粒体具有双层膜结构。（ √ ）"
+    )
+    assert not has_original_answer(
+        dict(q_judge, answer="×"),
+        "二、判断题（对的打√，错的打×）\n1. 线粒体具有双层膜结构。（ √ ）",
+    )
+
+    blank_num = "1. 人类体细胞有____对染色体。"
+    assert not has_original_answer(
+        dict(type="blank", question=blank_num, answer="1"), blank_num
+    )
+    assert has_original_answer(
+        dict(type="blank", question=blank_num, answer="23"),
+        "1. 人类体细胞有（23）对染色体。",
+    )
