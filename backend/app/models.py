@@ -35,6 +35,7 @@ DEFAULT_PREFERENCES: dict = {
     "groupSize": 20,
     "autoExpandOnCorrect": False,
     "shuffle": False,
+    "shuffleOptions": False,
     "masterThreshold": 2,
     "api_mode": "official",
 }

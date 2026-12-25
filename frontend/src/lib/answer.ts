@@ -71,3 +71,44 @@ export function toggleChoiceLetter(current: string, letter: string): string {
   else set.add(letter)
   return Array.from(set).sort().join('')
 }
+
+const PINNED_OPTION_RE = /^(?:以上(?:都|均|全|皆)|上述(?:都|均|全|皆)|all of the above|none of the above)/i
+const CROSS_REF_OPTION_RE = /(?:[A-H]\s*[和与及、,，/]\s*[A-H]|选\s*[A-H]|both\s+[A-H]\s+and\s+[A-H])/i
+
+/** 随机打乱选择题选项顺序并同步重映射标准答案字母；含跨选项引用（如“A和B”）时保持原序，“以上均…”固定置底。 */
+export function shuffleChoiceOptions(
+  options: string[],
+  answer: string,
+): { options: string[]; answer: string } {
+  if (options.length < 2) return { options, answer }
+  const entries = options.map((opt, index) => ({
+    origLetter: optionLetter(index),
+    text: stripOptionPrefix(opt),
+  }))
+  if (entries.some((entry) => CROSS_REF_OPTION_RE.test(entry.text))) {
+    return { options, answer }
+  }
+  const movable = entries.filter((entry) => !PINNED_OPTION_RE.test(entry.text))
+  const pinned = entries.filter((entry) => PINNED_OPTION_RE.test(entry.text))
+  if (movable.length < 2) return { options, answer }
+  for (let i = movable.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[movable[i], movable[j]] = [movable[j], movable[i]]
+  }
+  const reordered = [...movable, ...pinned]
+  const letterMap = new Map<string, string>()
+  const nextOptions = reordered.map((entry, idx) => {
+    const nextLetter = optionLetter(idx)
+    letterMap.set(entry.origLetter, nextLetter)
+    return `${nextLetter}. ${entry.text}`
+  })
+  const origLetters = answerLetters(answer)
+  const nextAnswer =
+    origLetters.length > 0
+      ? origLetters
+          .map((letter) => letterMap.get(letter) ?? letter)
+          .sort()
+          .join('')
+      : answer
+  return { options: nextOptions, answer: nextAnswer }
+}

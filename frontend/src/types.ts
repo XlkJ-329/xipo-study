@@ -22,6 +22,7 @@ export interface Preferences {
   groupSize: number
   autoExpandOnCorrect: boolean
   shuffle: boolean
+  shuffleOptions?: boolean
   masterThreshold: number
   api_mode?: 'official' | 'personal'
 }

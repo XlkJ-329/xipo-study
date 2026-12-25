@@ -33,6 +33,7 @@ import {
   isAnswerMatch,
   isChoiceAnswerMatch,
   optionLetter,
+  shuffleChoiceOptions,
   stripOptionPrefix,
   toggleChoiceLetter,
 } from '../lib/answer'
@@ -247,7 +248,21 @@ export function QuizPage({
       })
       .then((data) => {
         if (!alive) return
-        setItems(data)
+        const prepared = preferences.shuffleOptions
+          ? data.map((item) => {
+              if (item.question.type !== 'choice') return item
+              const shuffled = shuffleChoiceOptions(item.question.options, item.question.answer)
+              return {
+                ...item,
+                question: {
+                  ...item.question,
+                  options: shuffled.options,
+                  answer: shuffled.answer,
+                },
+              }
+            })
+          : data
+        setItems(prepared)
         setLoading(false)
       })
       .catch((error) => {

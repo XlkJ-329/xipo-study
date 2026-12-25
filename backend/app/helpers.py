@@ -64,7 +64,7 @@ def parse_preferences(raw: str | None) -> dict[str, Any]:
 
 
 def _valid_pref(key: str, value: Any) -> bool:
-    if key in ("autoExpandOnCorrect", "shuffle"):
+    if key in ("autoExpandOnCorrect", "shuffle", "shuffleOptions"):
         return isinstance(value, bool)
     if key == "groupSize":
         return (

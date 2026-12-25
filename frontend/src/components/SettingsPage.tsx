@@ -156,17 +156,17 @@ export function SettingsPage({
         />
 
         <PrefGroup
-          title="题目乱序"
+          title="选择题选项乱序"
           description=""
-          saving={savingKey === 'shuffle'}
+          saving={savingKey === 'shuffleOptions'}
           disabled={saving}
           control={
             <Switch
-              checked={prefs.shuffle}
+              checked={Boolean(prefs.shuffleOptions)}
               onChange={(value) => {
-                void save('shuffle', value)
+                void save('shuffleOptions', value)
               }}
-              label="题目乱序"
+              label="选择题选项乱序"
             />
           }
         />
