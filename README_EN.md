@@ -9,11 +9,32 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/github/v/release/XlkJ-329/xipo-study?style=flat-square&color=059669" alt="Release" />
+  <img src="https://img.shields.io/github/actions/workflow/status/XlkJ-329/xipo-study/ci.yml?style=flat-square" alt="CI" />
+  <img src="https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose" />
+</p>
+
+<p align="center">
   <a href="./README.md">中文文档</a> ·
   <a href="./CHANGELOG.md">Changelog</a> ·
   <a href="./CONTRIBUTING.md">Contributing</a> ·
   <a href="./SECURITY.md">Security</a>
 </p>
+
+<p align="center">
+  <img src="./docs/assets/cover-bg.webp" alt="Xipo Study Cover" width="100%" />
+</p>
+
+---
+
+## Screenshots
+
+| Home & Book Library | Interactive Quiz & AI Grading |
+| :---: | :---: |
+| <img src="./docs/assets/preview-home.webp" alt="Home and Book Library" width="100%" /> | <img src="./docs/assets/preview-quiz.webp" alt="Interactive Quiz and AI Grading" width="100%" /> |
+| **Document Upload & Ingestion** | **Study Analytics & Overview** |
+| <img src="./docs/assets/preview-upload.webp" alt="Document Upload and Ingestion" width="100%" /> | <img src="./docs/assets/preview-stats.webp" alt="Study Analytics and Overview" width="100%" /> |
 
 ---
 

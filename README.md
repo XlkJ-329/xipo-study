@@ -9,11 +9,32 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/github/v/release/XlkJ-329/xipo-study?style=flat-square&color=059669" alt="Release" />
+  <img src="https://img.shields.io/github/actions/workflow/status/XlkJ-329/xipo-study/ci.yml?style=flat-square" alt="CI" />
+  <img src="https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose" />
+</p>
+
+<p align="center">
   <a href="./README_EN.md">English Documentation</a> ·
   <a href="./CHANGELOG.md">更新日志</a> ·
   <a href="./CONTRIBUTING.md">参与贡献</a> ·
   <a href="./SECURITY.md">安全策略</a>
 </p>
+
+<p align="center">
+  <img src="./docs/assets/cover-bg.webp" alt="汐珀学习 Xipo Study Cover" width="100%" />
+</p>
+
+---
+
+## 界面预览
+
+| 首页与题本选择 | 交互刷题与 AI 主观题批改 |
+| :---: | :---: |
+| <img src="./docs/assets/preview-home.webp" alt="首页与题本选择" width="100%" /> | <img src="./docs/assets/preview-quiz.webp" alt="交互刷题与 AI 主观题批改" width="100%" /> |
+| **资料上传与大文档智能入库** | **学习进度与统计总览** |
+| <img src="./docs/assets/preview-upload.webp" alt="资料上传与大文档智能入库" width="100%" /> | <img src="./docs/assets/preview-stats.webp" alt="学习进度与统计总览" width="100%" /> |
 
 ---
 
