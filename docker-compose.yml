@@ -1,0 +1,64 @@
+name: xipo-study
+services:
+  backend:
+    container_name: xipo-study-backend
+    build: ./backend
+    restart: unless-stopped
+    init: true
+    # Give a cold single-worker startup time before Compose gates the frontend.
+    healthcheck:
+      start_period: 120s
+      retries: 5
+    volumes:
+      - study-data:/app/data
+    environment:
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.openai.com/v1}"
+      LLM_CHAT_MODEL: "${LLM_CHAT_MODEL:-gpt-4o-mini}"
+      LLM_VISION_MODEL: "${LLM_VISION_MODEL:-gpt-4o-mini}"
+      LLM_VERIFY_MODEL: "${LLM_VERIFY_MODEL:-}"
+      LLM_FALLBACK_API_KEY: "${LLM_FALLBACK_API_KEY:-}"
+      LLM_FALLBACK_BASE_URL: "${LLM_FALLBACK_BASE_URL:-}"
+      LLM_FALLBACK_CHAT_MODEL: "${LLM_FALLBACK_CHAT_MODEL:-}"
+      LLM_FALLBACK_VISION_MODEL: "${LLM_FALLBACK_VISION_MODEL:-}"
+      CHAT_TIMEOUT: "${CHAT_TIMEOUT:-60}"
+      VISION_TIMEOUT: "${VISION_TIMEOUT:-180}"
+      SITE_NAME: "${SITE_NAME:-汐珀学习}"
+      SITE_HOME_URL: "${SITE_HOME_URL:-}"
+      SITE_HOME_LABEL: "${SITE_HOME_LABEL:-}"
+      DATABASE_URL: "${DATABASE_URL:-sqlite:////app/data/quiz.db}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-}"
+      JWT_SECRET: "${JWT_SECRET:-}"
+      DATA_ENCRYPTION_KEY: "${DATA_ENCRYPTION_KEY:-}"
+      INVITE_CODE: "${INVITE_CODE:-}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      INGEST_TOKEN: "${INGEST_TOKEN:-}"
+      ENABLE_API_DOCS: "${ENABLE_API_DOCS:-false}"
+      AUTH_CAPTCHA_ENABLED: "${AUTH_CAPTCHA_ENABLED:-false}"
+      DAILY_UPLOAD_LIMIT: "${DAILY_UPLOAD_LIMIT:-5}"
+      DAILY_GRADING_LIMIT: "${DAILY_GRADING_LIMIT:-500}"
+      MAX_PAGES_PER_TASK: "${MAX_PAGES_PER_TASK:-60}"
+      UPLOAD_CHUNK_PAGES: "${UPLOAD_CHUNK_PAGES:-10}"
+      UPLOAD_CHUNK_OVERLAP_PAGES: "${UPLOAD_CHUNK_OVERLAP_PAGES:-1}"
+      MAX_CONCURRENT_UPLOAD_TASKS: "${MAX_CONCURRENT_UPLOAD_TASKS:-2}"
+      VISION_CONCURRENCY: "${VISION_CONCURRENCY:-2}"
+      ENRICH_CONCURRENCY: "${ENRICH_CONCURRENCY:-4}"
+
+  captcha:
+    profiles: ["captcha"]
+    container_name: xipo-study-captcha
+    build: ./captcha-service
+    restart: unless-stopped
+
+  frontend:
+    container_name: xipo-study-frontend
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  study-data:

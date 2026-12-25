@@ -1,0 +1,35 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.gpg
+
+# Runtime data & SQLite
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.jwt_secret
+.enc_key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Logs & backups
+*.log
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
